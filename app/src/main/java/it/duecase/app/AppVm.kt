@@ -94,7 +94,7 @@ class AppVm : ViewModel() {
             m.contains("già completa") -> "Questa famiglia ha già due genitori."
             m.contains("già una famiglia") -> "Sei già in una famiglia."
             m.contains("Unable to resolve host", true) || m.contains("timeout", true) || e is java.io.IOException -> "Nessuna connessione. Riprova."
-            else -> "Qualcosa non ha funzionato. Riprova."
+            else -> "Qualcosa non ha funzionato: " + m.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().take(160)
         }
     }
 

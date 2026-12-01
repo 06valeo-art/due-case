@@ -212,3 +212,12 @@ drop policy if exists file_ins on storage.objects;
 create policy file_ins on storage.objects for insert to authenticated with check (bucket_id = 'file' and public.is_membro(((storage.foldername(name))[1])::uuid));
 drop policy if exists file_del on storage.objects;
 create policy file_del on storage.objects for delete to authenticated using (bucket_id = 'file' and public.is_membro(((storage.foldername(name))[1])::uuid));
+
+-- Permessi per l'app (dal 2026 Supabase non li dà più in automatico).
+grant usage on schema public to authenticated;
+grant select, update on famiglie to authenticated;
+grant select on membri to authenticated;
+grant select, insert, update, delete on figli, giorni, eventi, spese, letture, foto, documenti to authenticated;
+grant select, insert on messaggi to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant execute on function public.is_membro(uuid) to authenticated;
