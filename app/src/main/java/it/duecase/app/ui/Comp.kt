@@ -146,11 +146,11 @@ fun Modifier.sfondoChi(c: String, shape: Shape = RoundedCornerShape(14.dp)): Mod
     .drawBehind {
         when (c) {
             "E" -> {
-                drawRect(Papa)
+                drawRect(Colori.a)
                 val passo = 12.dp.toPx()
                 var x = -size.height
                 while (x < size.width + size.height) {
-                    drawLine(Mamma, Offset(x, size.height), Offset(x + size.height, 0f), strokeWidth = passo / 2)
+                    drawLine(Colori.b, Offset(x, size.height), Offset(x + size.height, 0f), strokeWidth = passo / 2)
                     x += passo
                 }
             }

@@ -226,3 +226,7 @@ grant execute on function public.is_membro(uuid) to authenticated;
 grant select, insert, update, delete, references, trigger on all tables in schema public to authenticated;
 grant usage, select on all sequences in schema public to authenticated;
 grant execute on all functions in schema public to authenticated;
+
+-- Colori scelti dai genitori.
+alter table famiglie add column if not exists colore_a text not null default '#EE6A4C';
+alter table famiglie add column if not exists colore_b text not null default '#4877DD';

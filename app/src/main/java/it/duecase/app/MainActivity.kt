@@ -76,6 +76,10 @@ private fun Principale(vm: AppVm) {
     var impostazioni by remember { mutableStateOf(false) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.ricarica() }
+    LaunchedEffect(vm.fam?.coloreA, vm.fam?.coloreB) {
+        Colori.a = parseColore(vm.fam?.coloreA, Papa)
+        Colori.b = parseColore(vm.fam?.coloreB, Mamma)
+    }
 
     val badge = listOf(
         0,

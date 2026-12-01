@@ -158,7 +158,7 @@ private fun Giorno(
                     Modifier.clip(forma).background(
                         androidx.compose.ui.graphics.Brush.linearGradient(
                             *chiList.flatMapIndexed { i, c ->
-                                val col = if (c == "E") Color(0xFF9B6F95) else coloreChi(c)
+                                val col = if (c == "E") Colori.insieme else coloreChi(c)
                                 listOf(i.toFloat() / chiList.size to col, (i + 1f) / chiList.size to col)
                             }.toTypedArray(),
                         ),
@@ -235,7 +235,7 @@ private fun Stanotte(vm: AppVm, oggi: LocalDate) {
     ) {
         Casette(
             Modifier.align(Alignment.BottomEnd).size(190.dp, 136.dp),
-            sinistra = if (unico == "A") Color.White else Papa, destra = if (unico == "B") Color.White else Mamma,
+            sinistra = if (unico == "A") Color.White else Colori.a, destra = if (unico == "B") Color.White else Colori.b,
         )
         Column(Modifier.padding(start = 20.dp, top = 18.dp, end = 150.dp)) {
             val c = if (unico == "U") Ink else Color.White

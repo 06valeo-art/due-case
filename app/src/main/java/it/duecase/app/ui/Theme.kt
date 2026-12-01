@@ -4,6 +4,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -59,9 +63,25 @@ fun DueCaseTheme(content: @Composable () -> Unit) {
     )
 }
 
+/** I colori scelti dai due genitori. */
+object Colori {
+    var a by mutableStateOf(Papa)
+    var b by mutableStateOf(Mamma)
+    val insieme: Color get() = lerp(a, b, 0.5f)
+}
+
+/** Colori tra cui scegliere: tutti abbastanza scuri da reggere il testo bianco. */
+val TAVOLOZZA = listOf(
+    "#EE6A4C", "#E0568A", "#B03A48", "#E07B1F", "#B8860B", "#2E7D4F",
+    "#3E9C7A", "#1FA3B5", "#4877DD", "#2F4A8A", "#8A63D2", "#8B5E3C",
+)
+
+fun parseColore(s: String?, def: Color): Color =
+    runCatching { Color(android.graphics.Color.parseColor(s)) }.getOrDefault(def)
+
 fun coloreChi(c: String): Color = when (c) {
-    "A" -> Papa
-    "B" -> Mamma
+    "A" -> Colori.a
+    "B" -> Colori.b
     "X" -> Altro
     "S" -> Ink
     "I" -> Sole

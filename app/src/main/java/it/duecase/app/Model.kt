@@ -17,6 +17,8 @@ data class Famiglia(
     @SerialName("casa_a") val casaA: String = "",
     @SerialName("casa_b") val casaB: String = "",
     val chiusure: List<Chiusura> = emptyList(),
+    @SerialName("colore_a") val coloreA: String = "#EE6A4C",
+    @SerialName("colore_b") val coloreB: String = "#4877DD",
 )
 
 @Serializable

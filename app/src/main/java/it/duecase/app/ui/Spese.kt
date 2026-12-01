@@ -52,8 +52,8 @@ fun TabSpese(vm: AppVm) {
             if (pagA + pagB > 0) {
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp))) {
-                    if (pagA > 0) Box(Modifier.weight(pagA.toFloat()).fillMaxHeight().background(Papa))
-                    if (pagB > 0) Box(Modifier.weight(pagB.toFloat()).fillMaxHeight().background(Mamma))
+                    if (pagA > 0) Box(Modifier.weight(pagA.toFloat()).fillMaxHeight().background(Colori.a))
+                    if (pagB > 0) Box(Modifier.weight(pagB.toFloat()).fillMaxHeight().background(Colori.b))
                 }
                 Spacer(Modifier.height(6.dp))
                 Row {
@@ -64,7 +64,7 @@ fun TabSpese(vm: AppVm) {
         }
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Bottone("Aggiungi spesa", Modifier.weight(1f), colore = Papa) { nuova = true }
+            Bottone("Aggiungi spesa", Modifier.weight(1f), colore = coloreChi(vm.me)) { nuova = true }
             BottoneChiaro("Rimborso", Modifier.weight(0.8f)) { rimborso = true }
         }
         daMe.forEach { s ->

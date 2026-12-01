@@ -2,6 +2,8 @@ package it.duecase.app.ui
 
 import android.content.Intent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -58,6 +60,8 @@ fun SchermoImpostazioni(vm: AppVm, onChiudi: () -> Unit) {
     var casaB by remember { mutableStateOf(f0.casaB) }
     var ora by remember { mutableStateOf(f0.oraCambio) }
     var chiusure by remember { mutableStateOf(f0.chiusure) }
+    var colA by remember { mutableStateOf(f0.coloreA) }
+    var colB by remember { mutableStateOf(f0.coloreB) }
     var dal by remember { mutableStateOf<LocalDate?>(null) }
     var al by remember { mutableStateOf<LocalDate?>(null) }
     var nomeCh by remember { mutableStateOf("") }
@@ -87,6 +91,29 @@ fun SchermoImpostazioni(vm: AppVm, onChiudi: () -> Unit) {
                 Campo(casaA, { casaA = it }, "Casa di ${nomeA.ifBlank { "genitore 1" }}", suggerimento = "Es. via Tiburtina")
                 Spacer(Modifier.height(8.dp))
                 Campo(casaB, { casaB = it }, "Casa di ${nomeB.ifBlank { "genitore 2" }}", suggerimento = "Es. Monteverde")
+            }
+            Pannello {
+                T("Colori", 17.sp, FontWeight.Black)
+                T("Ogni genitore ha il suo colore nel calendario, nelle spese e nei messaggi.", 13.sp, colore = Grigio)
+                Spacer(Modifier.height(12.dp))
+                T("${nomeA.ifBlank { "Genitore 1" }}${if (vm.me == "A") " (tu)" else ""}", 15.sp, FontWeight.Black)
+                Spacer(Modifier.height(8.dp))
+                Tavolozza(colA, colB) { colA = it }
+                Spacer(Modifier.height(14.dp))
+                T("${nomeB.ifBlank { "Genitore 2" }}${if (vm.me == "B") " (tu)" else ""}", 15.sp, FontWeight.Black)
+                Spacer(Modifier.height(8.dp))
+                Tavolozza(colB, colA) { colB = it }
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    T("Insieme", 13.sp, FontWeight.ExtraBold, Grigio, Modifier.width(70.dp))
+                    Box(
+                        Modifier.weight(1f).height(28.dp).clip(RoundedCornerShape(10.dp)).background(
+                            androidx.compose.ui.graphics.Brush.linearGradient(
+                                0f to parseColore(colA, Papa), 0.5f to parseColore(colA, Papa), 0.5f to parseColore(colB, Mamma), 1f to parseColore(colB, Mamma),
+                            ),
+                        ),
+                    )
+                }
             }
             Pannello {
                 T("Passaggi e spese", 17.sp, FontWeight.Black)
@@ -128,13 +155,33 @@ fun SchermoImpostazioni(vm: AppVm, onChiudi: () -> Unit) {
                     f0.copy(
                         nomeA = nomeA.trim().ifBlank { "Papà" }, nomeB = nomeB.trim().ifBlank { "Mamma" },
                         quotaA = (quota.toIntOrNull() ?: 50).coerceIn(0, 100), casaA = casaA.trim(), casaB = casaB.trim(),
-                        oraCambio = ora.takeIf(::isOra) ?: "18:00", chiusure = chiusure,
+                        oraCambio = ora.takeIf(::isOra) ?: "18:00", chiusure = chiusure, coloreA = colA, coloreB = colB,
                     ),
                     onChiudi,
                 )
             }
             BottoneChiaro("Esci dall'account", Modifier.fillMaxWidth()) { vm.esci(); onChiudi() }
             Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun Tavolozza(scelto: String, altro: String, onScelta: (String) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        TAVOLOZZA.forEach { hex ->
+            val c = parseColore(hex, Papa)
+            val on = hex.equals(scelto, true)
+            val preso = hex.equals(altro, true)
+            Box(
+                Modifier.size(44.dp).clip(androidx.compose.foundation.shape.CircleShape).background(c.copy(alpha = if (preso) 0.25f else 1f))
+                    .then(if (on) Modifier.border(3.dp, Ink, androidx.compose.foundation.shape.CircleShape) else Modifier)
+                    .clickable(enabled = !preso) { onScelta(hex) },
+                contentAlignment = Alignment.Center,
+            ) {
+                if (on) androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Check, "Scelto", tint = Color.White)
+            }
         }
     }
 }

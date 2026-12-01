@@ -18,7 +18,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 
 /** Le due casette: il disegno dell'app. */
 @Composable
-fun Casette(modifier: Modifier = Modifier, sinistra: Color = Papa, destra: Color = Mamma, conSole: Boolean = true) {
+fun Casette(modifier: Modifier = Modifier, sinistra: Color = Colori.a, destra: Color = Colori.b, conSole: Boolean = true) {
     Canvas(modifier) {
         val w = size.width
         val h = size.height
