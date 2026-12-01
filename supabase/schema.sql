@@ -221,3 +221,8 @@ grant select, insert, update, delete on figli, giorni, eventi, spese, letture, f
 grant select, insert on messaggi to authenticated;
 grant usage, select on all sequences in schema public to authenticated;
 grant execute on function public.is_membro(uuid) to authenticated;
+
+-- Permessi completi sulle tabelle: chi vede e modifica cosa lo decidono comunque le regole RLS sopra.
+grant select, insert, update, delete, references, trigger on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant execute on all functions in schema public to authenticated;

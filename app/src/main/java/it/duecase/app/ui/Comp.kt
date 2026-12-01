@@ -167,11 +167,17 @@ fun Pallino(c: String, d: Dp = 14.dp) {
     Box(Modifier.size(d).clip(CircleShape).then(if (c == "E") Modifier.sfondoChi("E", CircleShape) else Modifier.background(coloreChi(c))))
 }
 
+/** Spazio occupato dai tasti di Android in basso, misurato nella schermata principale. */
+val LocalBarraSotto = androidx.compose.runtime.staticCompositionLocalOf { 0.dp }
+
 @Composable
 fun Schermo(onChiudi: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val sotto = LocalBarraSotto.current
     Dialog(onDismissRequest = onChiudi, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true)) {
+        (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)
+            ?.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         Surface(Modifier.fillMaxSize(), color = Fondo) {
-            Column(Modifier.fillMaxSize().padding(bottom = 8.dp), content = content)
+            Column(Modifier.fillMaxSize().padding(bottom = sotto + 8.dp), content = content)
         }
     }
 }

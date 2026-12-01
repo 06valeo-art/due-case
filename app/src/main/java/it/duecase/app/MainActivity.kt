@@ -31,7 +31,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { DueCaseTheme { App() } }
+        setContent {
+            DueCaseTheme {
+                val sotto = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                CompositionLocalProvider(LocalBarraSotto provides sotto) { App() }
+            }
+        }
     }
 }
 
