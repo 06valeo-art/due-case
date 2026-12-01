@@ -157,7 +157,7 @@ private fun Giorno(
                 if (mostra == "M") {
                     Modifier.clip(forma).background(
                         androidx.compose.ui.graphics.Brush.linearGradient(
-                            chiList.flatMapIndexed { i, c ->
+                            *chiList.flatMapIndexed { i, c ->
                                 val col = if (c == "E") Color(0xFF9B6F95) else coloreChi(c)
                                 listOf(i.toFloat() / chiList.size to col, (i + 1f) / chiList.size to col)
                             }.toTypedArray(),
