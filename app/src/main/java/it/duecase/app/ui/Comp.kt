@@ -169,9 +169,9 @@ fun Pallino(c: String, d: Dp = 14.dp) {
 
 @Composable
 fun Schermo(onChiudi: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    Dialog(onDismissRequest = onChiudi, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    Dialog(onDismissRequest = onChiudi, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true)) {
         Surface(Modifier.fillMaxSize(), color = Fondo) {
-            Column(Modifier.fillMaxSize().systemBarsPadding().imePadding(), content = content)
+            Column(Modifier.fillMaxSize().padding(bottom = 8.dp), content = content)
         }
     }
 }

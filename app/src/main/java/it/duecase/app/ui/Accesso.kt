@@ -106,8 +106,8 @@ fun SchermoFamiglia(vm: AppVm) {
                 TextButton(onClick = { vm.esci() }) { T("Esci dall'account", 15.sp, FontWeight.ExtraBold, Grigio) }
             }
             "crea" -> {
-                Campo(nomeA, { nomeA = it }, "Come ti chiamano i figli", suggerimento = "Es. Papà")
-                Campo(nomeB, { nomeB = it }, "L'altro genitore", suggerimento = "Es. Mamma")
+                Campo(nomeA, { nomeA = it }, "Il tuo nome nell'app", suggerimento = "Es. Papà oppure Valerio")
+                Campo(nomeB, { nomeB = it }, "Nome dell'altro genitore", suggerimento = "Es. Mamma")
                 T("Figli", 17.sp, FontWeight.Black)
                 figli.forEachIndexed { i, n ->
                     Campo(n, { v -> figli = figli.toMutableList().also { it[i] = v } }, "Nome")

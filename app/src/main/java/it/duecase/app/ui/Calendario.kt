@@ -442,7 +442,7 @@ private fun SchermoModificaGiorno(vm: AppVm, d: LocalDate, f: Figlio, onChiudi: 
             }
             Pannello {
                 T("Sera e notte", 16.sp, FontWeight.Black)
-                T("Stanno con ${vm.nome(n.chi)}: per cambiarlo usa «Con chi stanno».", 13.sp, colore = Grigio)
+                T(if (n.chi == "U") "Non hai ancora segnato con chi stanno: fallo dalla pagina del giorno." else "Stanno con ${vm.nome(n.chi)}: per cambiarlo usa «Con chi stanno».", 13.sp, colore = Grigio)
                 Spacer(Modifier.height(8.dp))
                 Campo(dove, { dove = it }, "Dove", suggerimento = vm.casa(n.chi))
                 Spacer(Modifier.height(8.dp))
