@@ -19,19 +19,25 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 8.11.1
+          gradle-version: 8.13
       - name: Compila
-        run: gradle assembleRelease --no-daemon --stacktrace
+        run: gradle assembleRelease bundleRelease --no-daemon --stacktrace
       - name: Rinomina
-        run: cp app/build/outputs/apk/release/app-release.apk DueCase.apk
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk DueCase.apk
+          cp app/build/outputs/bundle/release/app-release.aab DueCase.aab
       - uses: actions/upload-artifact@v4
         with:
           name: DueCase
-          path: DueCase.apk
+          path: |
+            DueCase.apk
+            DueCase.aab
       - name: Pubblica la versione
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: Due Case 1.0.${{ github.run_number }}
-          files: DueCase.apk
+          files: |
+            DueCase.apk
+            DueCase.aab
           make_latest: true

@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.sp
 import it.duecase.app.*
 import java.time.LocalDate
 
+const val PRIVACY_URL = "https://claude.ai/artifact/53C14MeC76SnGzxytcegU7"
+
 fun condividiCodice(ctx: android.content.Context, codice: String) {
     val testo = "Ti invito su Due Case, l'app per organizzarci con i figli. Installa l'app, crea un account e inserisci questo codice: $codice"
     ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, testo) }, "Invia il codice"))
@@ -65,6 +67,23 @@ fun SchermoImpostazioni(vm: AppVm, onChiudi: () -> Unit) {
     var dal by remember { mutableStateOf<LocalDate?>(null) }
     var al by remember { mutableStateOf<LocalDate?>(null) }
     var nomeCh by remember { mutableStateOf("") }
+    var elimina by remember { mutableStateOf(false) }
+    if (elimina) {
+        val soli = vm.collegati < 2
+        AlertDialog(
+            onDismissRequest = { elimina = false }, containerColor = Color.White,
+            title = { T("Eliminare l'account?", 22.sp, FontWeight.Black) },
+            text = {
+                T(
+                    if (soli) "Verranno cancellati per sempre il tuo account e tutti i dati della famiglia: figli, calendario, spese, messaggi, foto e documenti."
+                    else "Verrà cancellato per sempre il tuo account. I dati della famiglia restano a ${vm.nome(vm.altro)}, perché sono condivisi.",
+                    15.sp, colore = Grigio2, lineHeight = 21.sp,
+                )
+            },
+            confirmButton = { TextButton(onClick = { elimina = false; vm.eliminaAccount(onChiudi) }) { T("Elimina", 15.sp, FontWeight.Black, Color(0xFFC0392B)) } },
+            dismissButton = { TextButton(onClick = { elimina = false }) { T("Annulla", 15.sp, FontWeight.Black) } },
+        )
+    }
     Schermo(onChiudi) {
         Testata("Impostazioni", "", onChiudi)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -161,6 +180,12 @@ fun SchermoImpostazioni(vm: AppVm, onChiudi: () -> Unit) {
                 )
             }
             BottoneChiaro("Esci dall'account", Modifier.fillMaxWidth()) { vm.esci(); onChiudi() }
+            TextButton(onClick = { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(PRIVACY_URL))) }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                T("Informativa sulla privacy", 15.sp, FontWeight.ExtraBold, Grigio2)
+            }
+            TextButton(onClick = { elimina = true }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                T("Elimina il mio account", 15.sp, FontWeight.Black, Color(0xFFC0392B))
+            }
             Spacer(Modifier.height(24.dp))
         }
     }

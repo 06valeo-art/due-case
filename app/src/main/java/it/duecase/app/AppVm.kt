@@ -499,6 +499,22 @@ class AppVm : ViewModel() {
         aggiorna()
     }
 
+    /** Cancella l'account. Se nella famiglia non resta nessuno, cancella anche tutti i dati e i file. */
+    fun eliminaAccount(dopo: () -> Unit) = lancia(dopo, "eliminare l'account") {
+        if (collegati <= 1 && fid.isNotEmpty()) {
+            for (c in listOf("foto", "scontrini", "documenti")) {
+                runCatching {
+                    val l = Supa.client.storage.from("file").list("$fid/$c")
+                    if (l.isNotEmpty()) Supa.client.storage.from("file").delete(l.map { "$fid/$c/${it.name}" })
+                }
+            }
+        }
+        Supa.client.postgrest.rpc("elimina_account", buildJsonObject {})
+        runCatching { Supa.client.auth.signOut() }
+        fam = null
+        stato = Stato.Ospite
+    }
+
     fun salvaFamiglia(f: Famiglia, dopo: () -> Unit) = lancia(dopo, "salvare le impostazioni") {
         Supa.client.from("famiglie").update(f) { filter { eq("id", f.id) } }
         fam = f

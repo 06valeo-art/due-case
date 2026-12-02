@@ -230,3 +230,19 @@ grant execute on all functions in schema public to authenticated;
 -- Colori scelti dai genitori.
 alter table famiglie add column if not exists colore_a text not null default '#EE6A4C';
 alter table famiglie add column if not exists colore_b text not null default '#4877DD';
+
+-- Eliminazione dell'account (richiesta dal Play Store).
+create or replace function public.elimina_account() returns void
+language plpgsql security definer set search_path = public as $$
+declare f uuid;
+begin
+  if auth.uid() is null then raise exception 'Accesso richiesto'; end if;
+  select famiglia_id into f from membri where user_id = auth.uid();
+  delete from membri where user_id = auth.uid();
+  if f is not null and not exists (select 1 from membri where famiglia_id = f) then
+    delete from famiglie where id = f;
+  end if;
+  delete from auth.users where id = auth.uid();
+end $$;
+revoke all on function public.elimina_account() from public, anon;
+grant execute on function public.elimina_account() to authenticated;

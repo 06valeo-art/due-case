@@ -75,6 +75,10 @@ fun SchermoAccesso(vm: AppVm) {
         TextButton(onClick = { registra = !registra }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
             T(if (registra) "Hai già un account? Accedi" else "Prima volta? Crea un account", 15.sp, FontWeight.ExtraBold)
         }
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        TextButton(onClick = { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(PRIVACY_URL))) }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+            T(if (registra) "Creando l'account accetti l'informativa sulla privacy" else "Informativa sulla privacy", 13.sp, FontWeight.ExtraBold, Grigio)
+        }
     }
 }
 

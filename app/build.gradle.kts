@@ -14,12 +14,12 @@ val supa = Properties().apply {
 
 android {
     namespace = "it.duecase.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "it.duecase.app"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
         buildConfigField("String", "SUPABASE_URL", "\"" + (supa.getProperty("SUPABASE_URL") ?: "") + "\"")
