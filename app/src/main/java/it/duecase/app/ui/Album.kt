@@ -65,14 +65,7 @@ fun TabAlbum(vm: AppVm) {
     }
     if (scelte.isNotEmpty()) SchermoNuoveFoto(vm, scelte) { scelte = emptyList() }
     aperta?.let { f ->
-        Schermo({ aperta = null }) {
-            Testata(f.didascalia.ifBlank { "Foto" }, runCatching { LocalDate.parse(f.data).giornoLungo() }.getOrDefault(""), { aperta = null })
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                FotoRemota(vm, f.path, Modifier.fillMaxWidth().aspectRatio(0.8f).clip(RoundedCornerShape(20.dp)), ContentScale.Fit)
-                T("${vm.nomeFiglio(f.figlioId)} · caricata da ${vm.nome(f.autore)}", 14.sp, colore = Grigio2)
-                if (f.autore == vm.me) BottoneChiaro("Elimina", Modifier.fillMaxWidth()) { vm.eliminaFoto(f); aperta = null }
-            }
-        }
+        VisoreFoto(vm, lista, lista.indexOfFirst { it.path == f.path }.coerceAtLeast(0)) { aperta = null }
     }
 }
 

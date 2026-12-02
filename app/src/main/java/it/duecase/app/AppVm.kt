@@ -453,6 +453,13 @@ class AppVm : ViewModel() {
         }
     }
 
+    suspend fun scarica(path: String): ByteArray? = try {
+        Supa.client.storage.from("file").downloadAuthenticated(path)
+    } catch (e: Exception) {
+        avviso = "Non riesco a scaricare la foto."
+        null
+    }
+
     fun caricaFoto(ctx: Context, uris: List<Uri>, didascalia: String, figlioId: String?, data: LocalDate, dopo: () -> Unit) = lancia(dopo) {
         uris.forEach { u ->
             val p = carica(ctx, u, "foto")
