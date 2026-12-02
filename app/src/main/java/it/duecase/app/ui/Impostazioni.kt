@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.sp
 import it.duecase.app.*
 import java.time.LocalDate
 
-const val PRIVACY_URL = "https://claude.ai/artifact/53C14MeC76SnGzxytcegU7"
+const val PRIVACY_URL = "https://06valeo-art.github.io/duecase/"
 
 fun condividiCodice(ctx: android.content.Context, codice: String) {
     val testo = "Ti invito su Due Case, l'app per organizzarci con i figli. Installa l'app, crea un account e inserisci questo codice: $codice"
