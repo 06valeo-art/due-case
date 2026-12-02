@@ -82,10 +82,11 @@ fun TabCalendario(vm: AppVm, apriGiorno: (LocalDate) -> Unit, apriImpostazioni: 
                         val d = inizio.plusDays((w * 7 + i).toLong())
                         val chiList = if (vm.figli.isEmpty()) listOf("U") else vm.figli.map { vm.chi(d, it.id ?: "") }
                         val mostra = if (multi && d in sel) colore else if (chiList.distinct().size == 1) chiList[0] else "M"
+                        val pomList = vm.figli.map { vm.giorno(d, it.id ?: "")?.pom?.chi }
                         Giorno(
                             d, mostra, chiList, d.month == ym.month, d == oggi, multi && d in sel,
                             d.toString() in conEventi, vm.figli.any { vm.giorno(d, it.id ?: "")?.modificata == true },
-                            Modifier.weight(1f),
+                            Modifier.weight(1f), pomList.filterNotNull().distinct().singleOrNull()?.takeIf { pomList.all { it != null } },
                         ) {
                             if (multi) sel = if (d in sel) sel - d else sel + d else apriGiorno(d)
                         }
@@ -145,7 +146,7 @@ private fun Tondo(icona: androidx.compose.ui.graphics.vector.ImageVector, desc: 
 @Composable
 private fun Giorno(
     d: LocalDate, mostra: String, chiList: List<String>, nelMese: Boolean, oggi: Boolean, selezionato: Boolean,
-    evento: Boolean, modificato: Boolean, modifier: Modifier, onClick: () -> Unit,
+    evento: Boolean, modificato: Boolean, modifier: Modifier, pomeriggio: String? = null, onClick: () -> Unit,
 ) {
     val forma = RoundedCornerShape(14.dp)
     val chiaro = mostra == "U"
@@ -171,6 +172,10 @@ private fun Giorno(
     ) {
         T(d.dayOfMonth.toString(), 15.sp, FontWeight.Black, if (chiaro) Ink else Color.White)
         if (evento) Box(Modifier.align(Alignment.BottomEnd).padding(6.dp).size(6.dp).clip(CircleShape).background(if (chiaro) Ink else Color.White))
+        if (pomeriggio != null) Box(
+            Modifier.align(Alignment.BottomStart).padding(start = 0.dp, bottom = 5.dp, end = 16.dp).fillMaxWidth(0.55f).height(5.dp)
+                .clip(RoundedCornerShape(3.dp)).sfondoChi(pomeriggio, RoundedCornerShape(3.dp)),
+        )
         if (modificato) Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(7.dp).clip(RoundedCornerShape(2.dp)).background(Sole))
     }
 }
@@ -414,7 +419,11 @@ private fun SchermoModificaGiorno(vm: AppVm, d: LocalDate, f: Figlio, onChiudi: 
     var noSc by remember { mutableStateOf(g0.noSc) }
     var dove by remember { mutableStateOf(g0.dove) }
     var con by remember { mutableStateOf(g0.con) }
-    var extra by remember { mutableStateOf(g0.extra) }
+    var extra by remember { mutableStateOf(g0.impegni) }
+    var pomChi by remember { mutableStateOf(g0.pom?.chi ?: "") }
+    var pomN by remember { mutableStateOf(g0.pom?.con ?: "") }
+    var pomFine by remember { mutableStateOf(g0.pom?.alle?.takeIf(::isOra) ?: "20:00") }
+    var pomDove by remember { mutableStateOf(g0.pom?.dove ?: "") }
     val sc = vm.scuola(d, f.copy(id = "-"))
     val n = vm.notte(d, f)
     Schermo(onChiudi) {
@@ -438,6 +447,22 @@ private fun SchermoModificaGiorno(vm: AppVm, d: LocalDate, f: Figlio, onChiudi: 
                         Scelte(listOf("" to "Come previsto", "A" to vm.nome("A"), "B" to vm.nome("B"), "X" to "Un'altra persona"), rit, { rit = it }) { if (it.isEmpty()) Ink else coloreChi(it) }
                         if (rit == "X") { Spacer(Modifier.height(8.dp)); Campo(ritN, { ritN = it }, "Chi", suggerimento = "Es. nonno Mario") }
                     }
+                }
+            }
+            Pannello {
+                T(if (sc != null) "Pomeriggio, dopo la scuola" else "Durante il giorno", 16.sp, FontWeight.Black)
+                T("Se fino a sera sta con qualcun altro e va dall'altro genitore solo per dormire.", 13.sp, colore = Grigio)
+                Spacer(Modifier.height(8.dp))
+                Scelte(
+                    listOf("" to "Come la notte", "A" to vm.nome("A"), "B" to vm.nome("B"), "E" to "Insieme", "X" to "Un'altra persona"),
+                    pomChi, { pomChi = it },
+                ) { if (it.isEmpty()) Ink else coloreChi(it) }
+                if (pomChi.isNotEmpty()) {
+                    if (pomChi == "X") { Spacer(Modifier.height(8.dp)); Campo(pomN, { pomN = it }, "Con chi", suggerimento = "Es. i nonni") }
+                    Spacer(Modifier.height(8.dp))
+                    Campo(pomDove, { pomDove = it }, "Dove (facoltativo)", suggerimento = "Es. casa dei nonni")
+                    Spacer(Modifier.height(8.dp))
+                    CampoOra(pomFine, "Fino alle, poi va a dormire da ${if (n.chi == "U") "chi è segnato per la notte" else vm.nome(n.chi)}") { pomFine = it }
                 }
             }
             Pannello {
@@ -472,7 +497,10 @@ private fun SchermoModificaGiorno(vm: AppVm, d: LocalDate, f: Figlio, onChiudi: 
                     vm.salvaGiorno(
                         g0.copy(
                             acc = acc, accN = if (acc == "X") accN.trim() else "", rit = rit, ritN = if (rit == "X") ritN.trim() else "",
-                            noSc = noSc, dove = dove.trim(), con = con.trim(), extra = extra.filter { isOra(it.dalle) }.sortedBy { it.dalle },
+                            noSc = noSc, dove = dove.trim(), con = con.trim(),
+                            extra = extra.filter { isOra(it.dalle) }.sortedBy { it.dalle } +
+                                if (pomChi.isEmpty() || (pomChi == "X" && pomN.isBlank())) emptyList()
+                                else listOf(Impegno(sc?.second ?: "", pomFine, pomDove.trim(), if (pomChi == "X") pomN.trim() else "", "pom", pomChi)),
                         ),
                         onChiudi,
                     )

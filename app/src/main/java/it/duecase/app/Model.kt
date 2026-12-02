@@ -49,8 +49,9 @@ data class Figlio(
     val note: String = "",
 )
 
+/** Un impegno della giornata. Con tipo "pom" è il pomeriggio: chi = A, B, E o X (con = nome). */
 @Serializable
-data class Impegno(val dalle: String, val alle: String = "", val dove: String = "", val con: String = "")
+data class Impegno(val dalle: String, val alle: String = "", val dove: String = "", val con: String = "", val tipo: String = "", val chi: String = "")
 
 @Serializable
 data class Giorno(
@@ -71,6 +72,8 @@ data class Giorno(
 ) {
     val modificata: Boolean
         get() = acc.isNotEmpty() || rit.isNotEmpty() || noSc || dove.isNotBlank() || con.isNotBlank() || extra.isNotEmpty()
+    val pom: Impegno? get() = extra.firstOrNull { it.tipo == "pom" && it.chi.isNotEmpty() }
+    val impegni: List<Impegno> get() = extra.filter { it.tipo != "pom" }
 }
 
 @Serializable

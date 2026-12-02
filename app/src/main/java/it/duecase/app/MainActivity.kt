@@ -49,6 +49,14 @@ fun App(vm: AppVm = viewModel()) {
             vm.avviso = null
         }
     }
+    vm.errore?.let { msg ->
+        AlertDialog(
+            onDismissRequest = { vm.errore = null }, containerColor = Color.White,
+            title = { Text("Qualcosa non ha funzionato", fontFamily = Nunito, fontWeight = FontWeight.Black) },
+            text = { androidx.compose.foundation.text.selection.SelectionContainer { Text(msg, fontFamily = Nunito) } },
+            confirmButton = { TextButton(onClick = { vm.errore = null }) { Text("Ok", fontFamily = Nunito, fontWeight = FontWeight.Black, color = Ink) } },
+        )
+    }
     when (vm.stato) {
         Stato.Caricamento -> SchermoAttesa()
         Stato.NoConfig -> SchermoNoConfig()

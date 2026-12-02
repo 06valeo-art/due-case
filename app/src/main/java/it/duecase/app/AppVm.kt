@@ -37,6 +37,7 @@ sealed interface Stato {
 class AppVm : ViewModel() {
     var stato by mutableStateOf<Stato>(Stato.Caricamento)
     var avviso by mutableStateOf<String?>(null)
+    var errore by mutableStateOf<String?>(null)
     var occupato by mutableStateOf(false)
     var nuovoCodice by mutableStateOf<String?>(null)
 
@@ -94,18 +95,43 @@ class AppVm : ViewModel() {
             m.contains("già completa") -> "Questa famiglia ha già due genitori."
             m.contains("già una famiglia") -> "Sei già in una famiglia."
             m.contains("Unable to resolve host", true) || m.contains("timeout", true) || e is java.io.IOException -> "Nessuna connessione. Riprova."
-            else -> "Qualcosa non ha funzionato: " + m.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().take(160)
+            else -> ""
         }
     }
 
-    private fun lancia(dopo: (() -> Unit)? = null, block: suspend () -> Unit) {
+    /** Rinnova l'accesso se è scaduto (per esempio dopo una notte con l'app chiusa). */
+    private suspend fun sessioneFresca(forza: Boolean = false) {
+        val s = Supa.client.auth.currentSessionOrNull() ?: return
+        val scade = s.expiresAt.toEpochMilliseconds() - System.currentTimeMillis()
+        if (forza || scade < 120_000) runCatching { Supa.client.auth.refreshCurrentSession() }
+    }
+
+    private fun accessoScaduto(e: Exception): Boolean {
+        val m = e.message ?: ""
+        return m.contains("permission denied", true) || m.contains("JWT", true) || m.contains("401")
+    }
+
+    private fun mostraErrore(cosa: String, e: Exception) {
+        val semplice = spiega(e)
+        if (semplice.isNotEmpty()) avviso = semplice
+        else errore = "Non sono riuscito a $cosa.\n\n" + (e.message ?: e.toString()).take(700)
+    }
+
+    private fun lancia(dopo: (() -> Unit)? = null, cosa: String = "completare l'operazione", block: suspend () -> Unit) {
         viewModelScope.launch {
             occupato = true
             try {
-                block()
+                sessioneFresca()
+                try {
+                    block()
+                } catch (e: Exception) {
+                    if (!accessoScaduto(e)) throw e
+                    sessioneFresca(forza = true)
+                    block()
+                }
                 dopo?.invoke()
             } catch (e: Exception) {
-                avviso = spiega(e)
+                mostraErrore(cosa, e)
             } finally {
                 occupato = false
             }
@@ -129,6 +155,7 @@ class AppVm : ViewModel() {
     private suspend fun caricaFamiglia() {
         stato = Stato.Caricamento
         try {
+            sessioneFresca()
             val uid = Supa.client.auth.currentUserOrNull()?.id ?: return
             val m = Supa.client.from("membri").select { filter { eq("user_id", uid) } }.decodeSingleOrNull<Membro>()
             if (m == null) {
@@ -140,7 +167,7 @@ class AppVm : ViewModel() {
             aggiorna()
             stato = Stato.Pronto
         } catch (e: Exception) {
-            avviso = spiega(e)
+            mostraErrore("caricare i dati", e)
             stato = Stato.Errore
         }
     }
@@ -207,7 +234,7 @@ class AppVm : ViewModel() {
         documenti = dc.await()
     }
 
-    fun ricarica() = lancia { aggiorna() }
+    fun ricarica() = lancia(cosa = "aggiornare i dati") { aggiorna() }
 
     fun ricaricaMessaggi() = viewModelScope.launch {
         try {
@@ -271,15 +298,34 @@ class AppVm : ViewModel() {
         val sc = scuola(d, f)
         val con = { s: String -> if (s.isBlank()) "" else "con $s" }
         val t = mutableListOf<Tappa>()
+        val pom = g?.pom
+        val pomNome = pom?.let { persona(it.chi, it.con) } ?: ""
+        val pomFine = pom?.alle?.takeIf(::isOra) ?: "20:00"
+        val perNotte = n.con.ifBlank { nome(n.chi) }
         if (sc != null) {
             val acc = g?.acc?.takeIf { it.isNotEmpty() } ?: p.chi
-            val rit = g?.rit?.takeIf { it.isNotEmpty() } ?: n.chi
+            val rit = g?.rit?.takeIf { it.isNotEmpty() } ?: pom?.chi ?: n.chi
             val accNome = if (g?.acc.isNullOrEmpty()) p.con.ifBlank { nome(acc) } else persona(acc, g?.accN ?: "")
-            val ritNome = if (g?.rit.isNullOrEmpty()) n.con.ifBlank { nome(rit) } else persona(rit, g?.ritN ?: "")
+            val ritNome = when {
+                !g?.rit.isNullOrEmpty() -> persona(rit, g?.ritN ?: "")
+                pom != null -> pomNome
+                else -> n.con.ifBlank { nome(rit) }
+            }
             t += Tappa("Mattina", p.dove, con(p.con), p.chi, 0.0)
             t += Tappa(sc.first, "Porta a scuola: $accNome", "", acc, minuti(sc.first).toDouble())
             t += Tappa("${sc.first}–${sc.second}", sc.third, f.classe, "S", minuti(sc.first) + 0.1)
             t += Tappa(sc.second, "Ritira: $ritNome", "", rit, minuti(sc.second).toDouble())
+            if (pom != null) {
+                t += Tappa("${sc.second}–$pomFine", "Pomeriggio con $pomNome", pom.dove, pom.chi, minuti(sc.second) + 0.3)
+                t += Tappa(pomFine, "Passaggio a $perNotte per la notte", "", n.chi, minuti(pomFine).toDouble())
+            }
+        } else if (pom != null) {
+            val c = chiuso(d)
+            if (c != null) t += Tappa("", "Niente scuola: ${c.nome.ifBlank { "chiusura" }}", "", "S", -1.0)
+            else if (g?.noSc == true) t += Tappa("", "Niente scuola oggi", "", "S", -1.0)
+            if (p.chi != pom.chi) t += Tappa("Mattina", p.dove, con(p.con), p.chi, 0.0)
+            t += Tappa("Fino alle $pomFine", "Con $pomNome", pom.dove, pom.chi, 1.0)
+            t += Tappa(pomFine, "Passaggio a $perNotte per la notte", "", n.chi, minuti(pomFine).toDouble())
         } else {
             val c = chiuso(d)
             if (c != null) t += Tappa("", "Niente scuola: ${c.nome.ifBlank { "chiusura" }}", "", "S", -1.0)
@@ -292,7 +338,7 @@ class AppVm : ViewModel() {
                 t += Tappa("Di giorno", n.dove, con(n.con), n.chi, 0.0)
             }
         }
-        g?.extra?.filter { isOra(it.dalle) }?.forEach {
+        g?.impegni?.filter { isOra(it.dalle) }?.forEach {
             t += Tappa(if (isOra(it.alle)) "${it.dalle}–${it.alle}" else it.dalle, it.dove.ifBlank { "Impegno" }, con(it.con), "I", minuti(it.dalle) + 0.2)
         }
         t += Tappa("Sera e notte", n.dove, con(n.con), n.chi, 1e5)
@@ -300,7 +346,7 @@ class AppVm : ViewModel() {
     }
 
     // ---------- calendario ----------
-    fun segna(date: Collection<LocalDate>, figliIds: List<String>, chi: String) = lancia {
+    fun segna(date: Collection<LocalDate>, figliIds: List<String>, chi: String) = lancia(cosa = "segnare i giorni") {
         val now = Instant.now().toString()
         val righe = date.flatMap { d ->
             figliIds.map { id -> (giorno(d, id) ?: Giorno(fid, d.toString(), id)).copy(chi = chi, autore = me, updatedAt = now) }
@@ -310,7 +356,7 @@ class AppVm : ViewModel() {
         giorni = giorni + righe.associateBy { "${it.data}|${it.figlioId}" }
     }
 
-    fun salvaGiorno(g: Giorno, dopo: () -> Unit) = lancia(dopo) {
+    fun salvaGiorno(g: Giorno, dopo: () -> Unit) = lancia(dopo, "salvare la giornata") {
         val r = g.copy(famigliaId = fid, autore = me, updatedAt = Instant.now().toString())
         Supa.client.from("giorni").upsert(r) { onConflict = "famiglia_id,data,figlio_id" }
         giorni = giorni + ("${r.data}|${r.figlioId}" to r)
@@ -341,7 +387,7 @@ class AppVm : ViewModel() {
         return o
     }
 
-    fun aggiungiSpesa(ctx: Context, s: Spesa, file: Uri?, dopo: () -> Unit) = lancia(dopo) {
+    fun aggiungiSpesa(ctx: Context, s: Spesa, file: Uri?, dopo: () -> Unit) = lancia(dopo, "salvare la spesa") {
         val path = file?.let { carica(ctx, it, "scontrini") }
         Supa.client.from("spese").insert(s.copy(famigliaId = fid, autore = me, filePath = path, stato = "attesa"))
         spese = lista("spese", "data", false)
@@ -362,7 +408,7 @@ class AppVm : ViewModel() {
     }
 
     // ---------- messaggi ----------
-    fun invia(testo: String) = lancia {
+    fun invia(testo: String) = lancia(cosa = "inviare il messaggio") {
         Supa.client.from("messaggi").insert(Messaggio(famigliaId = fid, autore = me, testo = testo.trim()))
         messaggi = lista("messaggi", "id")
     }
@@ -446,7 +492,7 @@ class AppVm : ViewModel() {
         aggiorna()
     }
 
-    fun salvaFamiglia(f: Famiglia, dopo: () -> Unit) = lancia(dopo) {
+    fun salvaFamiglia(f: Famiglia, dopo: () -> Unit) = lancia(dopo, "salvare le impostazioni") {
         Supa.client.from("famiglie").update(f) { filter { eq("id", f.id) } }
         fam = f
     }
